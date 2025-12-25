@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+*.pyc
+
+# Virtual Environment
+local_env/
+venv/
+env/
+ENV/
+.venv
+
+# Docker
+.dockerignore
+
+# Camera Data (không commit passwords)
+camera_data/
+cameras.json
+
+# Streams data
+streams/
+
+# Logs
+*.log
+websocket_server.log
+mediamtx.log
+
+# MediaMTX binary (nếu có)
+mediamtx
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# OS
+Thumbs.db
+.DS_Store
+*.bak
+*.tmp
+
+# Environment files
+.env
+.env.local
+*.env
+
+# Backup files
+*.backup
+*.old
+
+# Test files
+test_*.py
+*_test.py

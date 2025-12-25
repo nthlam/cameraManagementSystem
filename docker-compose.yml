@@ -1,0 +1,40 @@
+services:
+  # MediaMTX - RTSP to WebRTC Server
+  mediamtx:
+    build:
+      context: .
+      dockerfile: Dockerfile.mediamtx
+    container_name: mediamtx
+    ports:
+      - "8554:8554"  # RTSP
+      - "8889:8889"  # WebRTC (WHIP/WHEP)
+      - "8888:8888"  # HTTP/Web UI
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+      - ./streams:/streams  # Persist stream data
+    restart: unless-stopped
+    networks:
+      - streaming_network
+
+  # Camera Manager API - Quản lý và thêm cameras qua REST API
+  camera_api:
+    build:
+      context: .
+      dockerfile: Dockerfile.camera_api
+    container_name: camera_api
+    ports:
+      - "5000:5000"  # API port
+    volumes:
+      - ./camera_data:/app/data  # Lưu config cameras
+    environment:
+      - MEDIAMTX_HOST=mediamtx
+      - MEDIAMTX_PORT=8889
+    restart: unless-stopped
+    networks:
+      - streaming_network
+    depends_on:
+      - mediamtx
+
+networks:
+  streaming_network:
+    driver: bridge

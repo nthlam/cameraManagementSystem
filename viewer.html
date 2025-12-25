@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Stream Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        
+        .controls {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        input, select, button {
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        
+        .btn-success {
+            background: #2ecc71;
+        }
+        
+        .btn-success:hover {
+            background: #27ae60;
+        }
+        
+        #video {
+            width: 100%;
+            max-width: 100%;
+            border-radius: 10px;
+            background: #000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        #status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .status-playing {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-stopped {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .camera-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .camera-card {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .camera-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .camera-card.active {
+            border-color: #2ecc71;
+            background: #d4edda;
+        }
+        
+        .camera-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .camera-id {
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎥 Camera Stream Viewer</h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <input type="text" id="cameraId" placeholder="Camera ID (ví dụ: cam1)" value="cam1">
+                <button onclick="playStream()" class="btn-success">▶️ Play Stream</button>
+                <button onclick="stopStream()" class="btn-danger">⏹️ Stop</button>
+                <button onclick="loadCameraList()">🔄 Refresh Cameras</button>
+            </div>
+        </div>
+        
+        <video id="video" autoplay controls muted></video>
+        
+        <div id="status" class="status-info">Sẵn sàng để phát stream. Nhập Camera ID và nhấn Play.</div>
+        
+        <h3 style="margin-top: 30px;">📋 Danh sách Cameras</h3>
+        <div id="cameraList" class="camera-list"></div>
+    </div>
+    
+    <script>
+        let pc = null;
+        let currentCamera = null;
+        
+        async function playStream() {
+            const cameraId = document.getElementById('cameraId').value;
+            
+            if (!cameraId) {
+                updateStatus('Vui lòng nhập Camera ID!', 'stopped');
+                return;
+            }
+            
+            updateStatus('Đang kết nối...', 'info');
+            
+            if (pc) {
+                pc.close();
+            }
+            
+            pc = new RTCPeerConnection({
+                iceServers: [
+                    {urls: 'stun:stun.l.google.com:19302'},
+                    {urls: 'stun:stun1.l.google.com:19302'}
+                ]
+            });
+            
+            pc.ontrack = (event) => {
+                const video = document.getElementById('video');
+                video.srcObject = event.streams[0];
+                updateStatus(`Đang phát: ${cameraId}`, 'playing');
+                currentCamera = cameraId;
+            };
+            
+            pc.oniceconnectionstatechange = () => {
+                console.log('ICE connection state:', pc.iceConnectionState);
+                if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
+                    updateStatus('Mất kết nối! Vui lòng thử lại.', 'stopped');
+                }
+            };
+            
+            pc.addTransceiver('video', {direction: 'recvonly'});
+            pc.addTransceiver('audio', {direction: 'recvonly'});
+            
+            try {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                
+                const response = await fetch(`http://localhost:8889/${cameraId}/whep`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/sdp'},
+                    body: offer.sdp
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: Không tìm thấy stream ${cameraId}`);
+                }
+                
+                const answer = await response.text();
+                await pc.setRemoteDescription({type: 'answer', sdp: answer});
+                
+            } catch (error) {
+                console.error('Error:', error);
+                updateStatus(`Lỗi: ${error.message}`, 'stopped');
+                if (pc) {
+                    pc.close();
+                    pc = null;
+                }
+            }
+        }
+        
+        function stopStream() {
+            if (pc) {
+                pc.close();
+                pc = null;
+            }
+            
+            const video = document.getElementById('video');
+            video.srcObject = null;
+            
+            updateStatus('Đã dừng stream', 'stopped');
+            currentCamera = null;
+        }
+        
+        function updateStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status-${type}`;
+        }
+        
+        async function loadCameraList() {
+            try {
+                const response = await fetch('http://localhost:5000/api/cameras');
+                const data = await response.json();
+                
+                const listEl = document.getElementById('cameraList');
+                listEl.innerHTML = '';
+                
+                if (data.success && data.cameras) {
+                    Object.entries(data.cameras).forEach(([id, camera]) => {
+                        const card = document.createElement('div');
+                        card.className = 'camera-card';
+                        if (camera.active) {
+                            card.classList.add('active');
+                        }
+                        
+                        card.innerHTML = `
+                            <div class="camera-name">${camera.name}</div>
+                            <div class="camera-id">ID: ${id}</div>
+                            <div class="camera-id">${camera.active ? '🟢 Active' : '⚫ Inactive'}</div>
+                        `;
+                        
+                        card.onclick = () => {
+                            document.getElementById('cameraId').value = id;
+                            playStream();
+                        };
+                        
+                        listEl.appendChild(card);
+                    });
+                    
+                    if (Object.keys(data.cameras).length === 0) {
+                        listEl.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #666;">Chưa có camera nào. Thêm camera qua API.</p>';
+                    }
+                } else {
+                    listEl.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #e74c3c;">Không thể tải danh sách cameras</p>';
+                }
+            } catch (error) {
+                console.error('Error loading cameras:', error);
+                document.getElementById('cameraList').innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #e74c3c;">API Server chưa chạy</p>';
+            }
+        }
+        
+        // Load camera list khi trang load
+        window.onload = () => {
+            loadCameraList();
+            // Auto refresh mỗi 10 giây
+            setInterval(loadCameraList, 10000);
+        };
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.id === 'cameraId') {
+                playStream();
+            } else if (e.key === 'Escape') {
+                stopStream();
+            }
+        });
+    </script>
+</body>
+</html>
