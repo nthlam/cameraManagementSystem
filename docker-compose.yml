@@ -26,9 +26,13 @@ services:
       - "5000:5000"  # API port
     volumes:
       - ./camera_data:/app/data  # Lưu config cameras
+      - ./api_server:/app/api_server  # Mount code để hot reload
+      - ./python_code/driverless-surveillance-robot/local:/app/streamers  # Mount streamers
     environment:
       - MEDIAMTX_HOST=mediamtx
       - MEDIAMTX_PORT=8889
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
     restart: unless-stopped
     networks:
       - streaming_network
