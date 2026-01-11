@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test HLS Stream</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+<body>
+    <h2>HLS Camera Player</h2>
+    <video id="video" controls autoplay muted style="width: 800px;"></video>
+
+    <script>
+        // THAY URL NÀY BẰNG URL HLS API TRẢ VỀ
+        var videoSrc = 'http://localhost:8888/cam_69627d7ea83a807af10d5a69/index.m3u8';
+        var video = document.getElementById('video');
+
+        if (Hls.isSupported()) {
+            var hls = new Hls();
+            hls.loadSource(videoSrc);
+            hls.attachMedia(video);
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = videoSrc;
+        }
+    </script>
+</body>
+</html>
